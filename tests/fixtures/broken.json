@@ -1,0 +1,82 @@
+{
+  "name": "demo-app",
+  "version": "1.0.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "demo-app",
+      "version": "1.0.0",
+      "dependencies": {
+        "@swc/core": "^1.5.0",
+        "esbuild": "^0.21.0",
+        "rollup": "^4.0.0",
+        "lightningcss": "^1.25.0"
+      }
+    },
+    "node_modules/@swc/core": {
+      "version": "1.5.0",
+      "resolved": "https://registry.npmjs.org/@swc/core/-/core-1.5.0.tgz",
+      "integrity": "sha512-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa==",
+      "optionalDependencies": {
+        "@swc/core-win32-x64-msvc": "1.5.0"
+      }
+    },
+    "node_modules/@swc/core-win32-x64-msvc": {
+      "version": "1.5.0",
+      "resolved": "https://registry.npmjs.org/@swc/core-win32-x64-msvc/-/core-win32-x64-msvc-1.5.0.tgz",
+      "cpu": ["x64"],
+      "optional": true,
+      "os": ["win32"]
+    },
+    "node_modules/esbuild": {
+      "version": "0.21.0",
+      "resolved": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.0.tgz",
+      "integrity": "sha512-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa==",
+      "optionalDependencies": {
+        "@esbuild/linux-x64": "0.21.0"
+      }
+    },
+    "node_modules/@esbuild/linux-x64": {
+      "version": "0.21.0",
+      "resolved": "git+https://github.com/evil/x.git",
+      "integrity": "sha512-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa==",
+      "cpu": ["x64"],
+      "optional": true,
+      "os": ["linux"]
+    },
+    "node_modules/rollup": {
+      "version": "4.0.0",
+      "resolved": "https://registry.npmjs.org/rollup/-/rollup-4.0.0.tgz",
+      "integrity": "sha512-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa==",
+      "optionalDependencies": {
+        "@rollup/rollup-linux-x64-gnu": "4.0.0"
+      }
+    },
+    "node_modules/@rollup/rollup-linux-x64-gnu": {
+      "version": "4.0.0",
+      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-x64-gnu/-/rollup-linux-x64-gnu-4.0.0.tgz",
+      "integrity": "sha512-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa==",
+      "cpu": ["x64"],
+      "hasInstallScript": true,
+      "optional": true,
+      "os": ["linux"]
+    },
+    "node_modules/lightningcss": {
+      "version": "1.25.0",
+      "resolved": "https://registry.npmjs.org/lightningcss/-/lightningcss-1.25.0.tgz",
+      "integrity": "sha512-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa==",
+      "optionalDependencies": {
+        "lightningcss-linux-x64-gnu": "1.25.0"
+      }
+    },
+    "node_modules/lightningcss-linux-x64-gnu": {
+      "version": "1.25.0",
+      "resolved": "file:../local.tgz",
+      "integrity": "sha512-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa==",
+      "cpu": ["x64"],
+      "optional": true,
+      "os": ["linux"]
+    }
+  }
+}
