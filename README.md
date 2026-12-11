@@ -74,6 +74,7 @@ python3 platdep.py path/to/package-lock.json
 python3 platdep.py --json package-lock.json    # findings as JSON
 python3 platdep.py --quiet package-lock.json   # findings only
 python3 platdep.py --strict package-lock.json  # CI parity, see below
+python3 platdep.py --allow PARENT:STEM package-lock.json  # approve a sibling parent
 ```
 
 | Flag | What it does |
@@ -81,6 +82,7 @@ python3 platdep.py --strict package-lock.json  # CI parity, see below
 | `--json` | Prints the findings as a JSON list with package, version, kind, severity, parent, detail |
 | `--quiet` | Prints only findings. Clean lines and the summary line are both suppressed, so a clean lockfile prints nothing at all |
 | `--strict` | Kept for CI parity with other tools. It behaves exactly like the default: any finding exits 1. There is no separate MEDIUM-only mode |
+| `--allow PARENT:STEM` | Lets a named package vouch for the platform binaries of a different family, for example `--allow @remotion/renderer:@remotion/compositor`. Repeatable. It waives only `ORPHAN` and `FAMILY-MISMATCH`, and only for a parent that really declares the binary. A malformed value exits 2 |
 
 ## What it checks
 
@@ -113,6 +115,20 @@ python3 platdep.py tests/fixtures/orphan.json
 Exit code 1. Note that sharing the `@swc` scope does not help the fake: family matching compares the name stem (`core` versus `anyformat-image`), not just the scope.
 
 The report never prints a full integrity hash, only the first 12 characters.
+
+## When a sibling package is the real parent
+
+Found on a real repo: `@remotion/renderer` declares the `@remotion/compositor` platform binaries as its `optionalDependencies`. The strict family check compares name stems, `renderer` versus `compositor`, so it flagged all seven binaries as `ORPHAN` plus `FAMILY-MISMATCH`. The parent is real, it just belongs to a sibling package in the same project.
+
+The fix is one flag:
+
+```sh
+python3 platdep.py --allow @remotion/renderer:@remotion/compositor package-lock.json
+```
+
+After that, the lockfile reports 0 findings, and the report shows `allowed by @remotion/renderer` next to each binary.
+
+The rule, stated honestly: an allowlist approves a claim that already exists, it cannot invent parentage. If nothing in the lockfile declares a binary, `ORPHAN` still fires even with a matching `--allow` pair. The pair also has to match exactly: the parent name and the binary's stem. Every other finding (missing integrity, non-registry `resolved`, install script) still fires for an allowed binary.
 
 ## Example: a clean lockfile
 
@@ -184,7 +200,7 @@ If you find a flagged package, check the advisory databases and the package's re
 python3 -m unittest discover -s tests
 ```
 
-Standard library `unittest`: suffix detection (scoped, unscoped, every os/arch/libc combination, and names that must not match), parentage and family checks, each finding kind against its own hand-written fixture, and the CLI exit codes, `--json`, `--quiet`, and `--strict`. Tests are hermetic: no network, temp files only.
+Standard library `unittest`: suffix detection (scoped, unscoped, every os/arch/libc combination, and names that must not match), parentage and family checks, each finding kind against its own hand-written fixture, the CLI exit codes, `--json`, `--quiet`, and `--strict`, and `--allow` (spec parsing, exact-pair matching, what it waives and what it cannot). Tests are hermetic: no network, temp files only.
 
 ## The one-sentence version
 

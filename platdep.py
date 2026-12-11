@@ -187,15 +187,41 @@ def _finding(name, version, kind, severity, parent, detail):
     }
 
 
-def check_entry(packages, name, version, entry):
+def parse_allow_spec(spec):
+    """Parse one --allow value of the form parent:stem.
+
+    Example: '@remotion/renderer:@remotion/compositor' allows the renderer
+    to vouch for every @remotion/compositor platform binary. Returns a
+    (parent, stem) pair, or raises ValueError on a bad format.
+    """
+    if not isinstance(spec, str) or ":" not in spec:
+        raise ValueError("--allow expects parent:stem, got %r" % (spec,))
+    parent, _, stem = spec.partition(":")
+    parent = parent.strip()
+    stem = stem.strip()
+    if not parent or not stem:
+        raise ValueError("--allow expects parent:stem, got %r" % (spec,))
+    return (parent, stem)
+
+
+def is_allowed(allowlist, parent, name):
+    """True when an allowlist pair covers this parent claiming this binary."""
+    if not allowlist:
+        return False
+    stem = platform_stem(name)
+    return any(p == parent and s == stem for p, s in allowlist)
+
+
+def check_entry(packages, name, version, entry, allowlist=None):
     """Return the findings for a single platform package entry."""
     findings = []
     parents = find_parents(packages, name)
     valid = [p for p in parents if families_match(p, name)]
     invalid = [p for p in parents if p not in valid]
-    first_valid = valid[0] if valid else None
+    allowed = [p for p in parents if is_allowed(allowlist, p, name)]
+    first_valid = valid[0] if valid else (allowed[0] if allowed else None)
 
-    if not valid:
+    if not valid and not allowed:
         if parents:
             detail = "no parent from the same family declares it (claimed only by %s)" % (
                 ", ".join(invalid)
@@ -205,6 +231,8 @@ def check_entry(packages, name, version, entry):
         findings.append(_finding(name, version, "ORPHAN", "CRITICAL", None, detail))
 
     for parent in invalid:
+        if parent in allowed:
+            continue
         findings.append(
             _finding(
                 name, version, "FAMILY-MISMATCH", "HIGH", parent,
@@ -237,11 +265,11 @@ def check_entry(packages, name, version, entry):
     return findings
 
 
-def audit(packages):
+def audit(packages, allowlist=None):
     """Return the list of finding dicts for every platform package."""
     findings = []
     for name, version, entry in platform_entries(packages):
-        findings.extend(check_entry(packages, name, version, entry))
+        findings.extend(check_entry(packages, name, version, entry, allowlist))
     findings.sort(key=lambda f: (f["package"], f["version"], SEVERITY_RANK[f["severity"]], f["kind"]))
     return findings
 
@@ -254,17 +282,20 @@ def short_integrity(entry):
     return None
 
 
-def format_report(packages, findings, quiet=False):
+def format_report(packages, findings, quiet=False, allowlist=None):
     """Build the human-readable report as a list of lines."""
     lines = []
     entries = platform_entries(packages)
     for name, version, entry in entries:
         mine = [f for f in findings if f["package"] == name and f["version"] == version]
         parents = find_parents(packages, name)
+        allowed = [p for p in parents if is_allowed(allowlist, p, name)]
         prefix = short_integrity(entry)
         extras = []
         if parents:
             extras.append("parent: %s" % ", ".join(parents))
+        if allowed:
+            extras.append("allowed by %s" % ", ".join(allowed))
         if prefix:
             extras.append("integrity: %s..." % prefix)
         tail = "  (%s)" % "; ".join(extras) if extras else ""
@@ -296,6 +327,9 @@ def build_parser():
                         help="print only findings, no clean lines")
     parser.add_argument("--strict", action="store_true",
                         help="same behavior as default (any finding exits 1); kept for CI parity")
+    parser.add_argument("--allow", action="append", default=[], metavar="PARENT:STEM",
+                        help="allow a sibling package to vouch for a platform binary, "
+                        "e.g. --allow @remotion/renderer:@remotion/compositor; repeatable")
     return parser
 
 
@@ -306,15 +340,20 @@ def main(argv=None):
     except SystemExit as exc:
         return exc.code if isinstance(exc.code, int) else 2
     try:
+        allowlist = [parse_allow_spec(spec) for spec in args.allow]
+    except ValueError as exc:
+        print("platdep: error: %s" % exc, file=sys.stderr)
+        return 2
+    try:
         packages = parse_lockfile(args.lockfile)
     except LockfileError as exc:
         print("platdep: error: %s" % exc, file=sys.stderr)
         return 2
-    findings = audit(packages)
+    findings = audit(packages, allowlist)
     if args.as_json:
         print(json.dumps(findings, indent=2))
     else:
-        for line in format_report(packages, findings, quiet=args.quiet):
+        for line in format_report(packages, findings, quiet=args.quiet, allowlist=allowlist):
             print(line)
     return 1 if findings else 0
 

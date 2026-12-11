@@ -283,5 +283,68 @@ class MainTests(unittest.TestCase):
         self.assertEqual(code, 0)
 
 
+ALLOW_PAIR = ("@swc/core", "@swc/anyformat-image")
+ALLOW_SPEC = "@swc/core:@swc/anyformat-image"
+
+
+class AllowlistTests(unittest.TestCase):
+    def test_parse_allow_spec_returns_pair(self):
+        self.assertEqual(platdep.parse_allow_spec(ALLOW_SPEC), ALLOW_PAIR)
+        self.assertEqual(
+            platdep.parse_allow_spec("@remotion/renderer:@remotion/compositor"),
+            ("@remotion/renderer", "@remotion/compositor"),
+        )
+
+    def test_parse_allow_spec_rejects_bad_specs(self):
+        for spec in ["nocolon", ":stem", "parent:"]:
+            with self.subTest(spec=spec):
+                with self.assertRaises(ValueError):
+                    platdep.parse_allow_spec(spec)
+
+    def test_is_allowed_only_for_exact_pair(self):
+        allowlist = [ALLOW_PAIR]
+        self.assertTrue(platdep.is_allowed(allowlist, "@swc/core", FAKE))
+        self.assertFalse(platdep.is_allowed(allowlist, "other-parent", FAKE))
+        self.assertFalse(platdep.is_allowed(allowlist, "@swc/core", "@swc/core-win32-x64-msvc"))
+        self.assertFalse(platdep.is_allowed([], "@swc/core", FAKE))
+        self.assertFalse(platdep.is_allowed(None, "@swc/core", FAKE))
+
+    def test_allow_clears_mismatch_fixture(self):
+        packages = load_packages("mismatch.json")
+        self.assertEqual(platdep.audit(packages, [ALLOW_PAIR]), [])
+
+    def test_allow_cannot_invent_parentage_on_orphan(self):
+        findings = platdep.audit(load_packages("orphan.json"), [ALLOW_PAIR])
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["kind"], "ORPHAN")
+        self.assertEqual(findings[0]["package"], FAKE)
+
+    def test_allow_leaves_other_findings_untouched(self):
+        packages = load_packages("broken.json")
+        baseline = platdep.audit(packages)
+        allowlist = [("rollup", "@rollup/rollup")]
+        findings = platdep.audit(packages, allowlist)
+        self.assertEqual(findings, baseline)
+        kinds = Counter(f["kind"] for f in findings)
+        self.assertEqual(kinds["INSTALL-SCRIPT"], 1)
+        self.assertEqual(len(findings), 4)
+
+    def test_main_allow_on_mismatch_exits_0(self):
+        code, out, _ = run_main(["--allow", ALLOW_SPEC, fixture_path("mismatch.json")])
+        self.assertEqual(code, 0)
+        self.assertIn("0 finding(s)", out)
+        self.assertIn("allowed by @swc/core", out)
+
+    def test_main_without_allow_on_mismatch_exits_1(self):
+        code, _, _ = run_main([fixture_path("mismatch.json")])
+        self.assertEqual(code, 1)
+
+    def test_main_bad_allow_spec_exits_2(self):
+        code, out, err = run_main(["--allow", "nocolon", fixture_path("mismatch.json")])
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertIn("--allow", err)
+
+
 if __name__ == "__main__":
     unittest.main()
